@@ -69,6 +69,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # 汇总产物信息，便于在日志里确认体积和文件名
+      - name: Show build output
+        run: ls -lh dist/
+
   release:
     name: Publish Release
     needs: build

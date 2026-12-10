@@ -1,126 +1,129 @@
-# 系统端口管理工具
+# Port Tool
 
-一个功能强大且界面美观的端口管理工具，可以查看系统中已使用的端口、查询占用端口的进程，并可以杀死占用端口的进程。
+**English** | [简体中文](README.zh-CN.md)
 
-## 功能特性
+A cross-platform desktop GUI for inspecting and managing system network ports. See which ports are in use, find out which process is holding a port, and terminate it — without reaching for `netstat`, `lsof`, or `taskkill`.
 
-- 🔍 **端口查看**: 查看系统中所有正在使用的端口及对应的进程信息
-- 🔎 **端口查询**: 根据端口号查询被哪些进程占用，显示详细进程信息
-- ⚡ **进程管理**: 可以手动杀死占用端口的进程，支持多种操作方式
-- 📡 **端口扫描**: 扫描指定范围内的端口，检查哪些端口可用
-- 🎨 **美观界面**: 使用现代GUI设计，操作简单直观
+Runs on **Windows**, **Linux**, and **macOS**. Ships as a standalone executable — no Python installation required.
 
-## 安装说明
+## Features
 
-### 环境要求
+- 🔍 **Port list** — all listening ports with their owning process, PID, and protocol
+- 🔎 **Port lookup** — query a specific port to see exactly what is bound to it
+- ⚡ **Process management** — kill the process occupying a port, with confirmation
+- 📡 **Port scanner** — scan a port range to find which ports are free
+- 🎨 **Modern UI** — themed interface (Sun Valley ttk) with async operations that never block the window
 
-- Python 3.6 或更高版本
-- Windows 操作系统
+## Download
 
-### 安装依赖
+Grab the latest build from [**Releases**](https://github.com/renzhigen12/sys-port-tool-py/releases/latest).
 
-1. 克隆或下载本项目到本地
-2. 在项目目录中打开命令行/终端
-3. 安装依赖包：
+| Platform | File | Notes |
+|---|---|---|
+| Windows 64-bit | `PortTool-*-win64-*.zip` | Extract, then run `PortTool.exe` |
+| Linux x64 | `PortTool-*-linux-x64-*.tar.gz` | Extract, then run `./PortTool` |
+| macOS (Apple Silicon) | `PortTool-*-macos-arm64-*.zip` | Extract, then open `PortTool.app` |
+| macOS (Intel) | `PortTool-*-macos-x64-*.zip` | Extract, then open `PortTool.app` |
+
+No Python, no `pip install`, no dependencies. Unzip and run.
+
+### First-launch notes
+
+**Windows** — The executable is not code-signed, so SmartScreen may warn on first run. Click **More info** → **Run anyway**.
+
+**macOS** — The app is not notarized by Apple, so Gatekeeper will block it on first launch. Either **right-click `PortTool.app` → Open** and confirm, or clear the quarantine flag:
 
 ```bash
+xattr -dr com.apple.quarantine PortTool.app
+```
+
+**Linux** — `tkinter` relies on the system Tcl/Tk and X11 libraries. Most desktop distributions include them. If the app fails to start, install the tk bindings:
+
+```bash
+sudo apt install python3-tk      # Debian / Ubuntu
+sudo dnf install python3-tkinter # Fedora / RHEL
+```
+
+### Administrator / root privileges
+
+Killing processes owned by other users requires elevated privileges:
+
+- **Windows** — right-click `PortTool.exe` → **Run as administrator**
+- **Linux / macOS** — launch from a terminal with `sudo`
+
+The app runs fine without elevation; you just can't terminate processes you don't own.
+
+## Run from source
+
+Requires **Python 3.9+**.
+
+```bash
+git clone https://github.com/renzhigen12/sys-port-tool-py.git
+cd sys-port-tool-py
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-或者直接安装：
-
-```bash
-pip install psutil
-```
-
-## 使用方法
-
-### 启动应用
-
-在项目目录中运行：
-
-```bash
 python main.py
 ```
 
-### 功能说明
+## Build a standalone executable
 
-#### 1. 端口列表
-- 启动应用后，默认显示"端口列表"标签页
-- 点击"刷新端口列表"按钮可以更新端口信息
-- 双击任意端口可以查看该端口的详细进程信息
+PyInstaller **cannot cross-compile** — each platform must be built on its own OS. The included CI workflow does this automatically.
 
-#### 2. 端口查询
-- 在顶部输入框中输入端口号
-- 点击"查询"按钮或按回车键查询
-- 查询结果会显示在"进程详情"标签页中
-- 如果端口被占用，会显示详细的进程信息
-- 在进程详情页面可以直接点击"杀死该端口的进程"按钮来终止进程
+### Local build
 
-#### 3. 进程管理
-- **方式一**: 在端口列表中选择要操作的端口，点击"杀死选中进程"按钮
-- **方式二**: 查询特定端口后，在进程详情页面点击"杀死该端口的进程"按钮
-- 确认后即可终止占用该端口的进程
-- 操作后会自动刷新端口列表
+```bash
+pip install pyinstaller pillow
+python make_icon.py      # regenerate .ico / .png / .icns
+python build.py          # outputs to dist/
+```
 
-#### 4. 端口扫描
-- 切换到"端口扫描"标签页
-- 设置要扫描的端口范围
-- 点击"开始扫描"按钮
-- 扫描结果会实时显示在下方文本框中
+Output per platform:
 
-## 注意事项
+| Platform | Output |
+|---|---|
+| Windows | `dist/PortTool/` + `PortTool-v*-win64-*.zip` |
+| Linux | `dist/PortTool/` + `PortTool-v*-linux-x64-*.tar.gz` |
+| macOS | `dist/PortTool.app` + `PortTool-v*-macos-*.zip` |
 
-⚠️ **警告**: 
-- 杀死进程可能会导致相关应用程序异常退出
-- 建议在杀死进程前先保存相关工作
-- 某些系统进程可能需要管理员权限才能操作
+The Windows build uses **onedir** rather than onefile — a single-file executable that enumerates processes and terminates them is a strong match for malware heuristics and tends to get flagged by Windows Defender.
 
-## 文件结构
+### Automated builds
+
+[`.github/workflows/build.yml`](.github/workflows/build.yml) builds all platforms in parallel on every push to `main`, and publishes a GitHub Release when a `v*` tag is pushed.
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+## Project structure
 
 ```
 port-tool/
-├── main.py              # 主启动文件
-├── port_manager.py      # 端口管理核心功能
-├── port_gui.py          # GUI界面实现
-├── requirements.txt     # 依赖项列表
-└── README.md           # 说明文档
+├── main.py                    # Entry point
+├── port_gui.py                # tkinter interface
+├── port_manager.py            # Port/process logic (psutil)
+├── make_icon.py               # Generates .ico / .png / .icns
+├── build.py                   # Packaging script
+├── porttool.spec              # PyInstaller config (all platforms)
+├── requirements.txt
+└── .github/workflows/build.yml
 ```
 
-## 技术实现
+## How it works
 
-- **GUI框架**: tkinter + ttk
-- **系统信息**: psutil
-- **多线程**: threading (避免界面卡顿)
-- **端口扫描**: socket + 多线程并发
+- **GUI** — tkinter with the `sv-ttk` Sun Valley theme
+- **System info** — `psutil` for connection and process enumeration
+- **Concurrency** — background threads keep the UI responsive during scans
+- **Port scanning** — `socket` with a thread pool
 
-## 故障排除
+## Build notes and limitations
 
-### 常见问题
+- Linux binaries built on newer distributions will **not** run on older ones (glibc is forward-compatible only). CI builds against Ubuntu 22.04 deliberately.
+- macOS builds are unsigned and unnotarized. Users must bypass Gatekeeper once; see above.
+- Windows releases are unsigned and may trigger SmartScreen or antivirus warnings.
 
-1. **启动时报错缺少psutil模块**
-   - 解决方案: 运行 `pip install psutil`
+## License
 
-2. **无法杀死某些进程**
-   - 原因: 权限不足
-   - 解决方案: 以管理员身份运行程序
-
-3. **端口扫描很慢**
-   - 原因: 扫描范围过大
-   - 解决方案: 减小扫描范围或分段扫描
-
-## 许可证
-
-本项目采用 MIT 许可证，详见 LICENSE 文件。
-
-## 贡献
-
-欢迎提交 Issue 和 Pull Request 来改进这个项目！
-
-## 更新日志
-
-### v1.0.0
-- 初始版本发布
-- 实现基本的端口查看、查询和进程管理功能
-- 添加端口扫描功能
-- 美观的GUI界面
+[MIT](LICENSE)
