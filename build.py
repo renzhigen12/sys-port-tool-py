@@ -30,6 +30,14 @@ IS_MAC = sys.platform == "darwin"
 
 APP_NAME = "PortTool"
 
+# CI 的 Windows runner 控制台是 cp1252，直接 print 中文会抛 UnicodeEncodeError。
+# 强制 stdout/stderr 使用 UTF-8，并容忍无法编码的字符。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 
 def run(cmd):
     print(">>", " ".join(cmd), flush=True)
@@ -155,9 +163,9 @@ def main():
     # 5. 打包压缩件
     out = make_archive()
     size_mb = os.path.getsize(out) / 1024 / 1024
-    print("\n构建完成: {}".format(out))
-    print("压缩包大小: {:.1f} MB".format(size_mb))
-    print("分发目录: {}".format(target))
+    print("\n构建完成 / Build complete: {}".format(out))
+    print("压缩包大小 / Archive size: {:.1f} MB".format(size_mb))
+    print("分发目录 / Output dir: {}".format(target))
 
 
 if __name__ == "__main__":
