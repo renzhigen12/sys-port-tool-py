@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+构建独立发行版（Windows / Linux / macOS）
+
+用法（项目根目录）:
+    python build.py
+
+产物:
+    Windows : dist/PortTool/  + dist/PortTool-v1.0.0-win64.zip
+    Linux   : dist/PortTool/  + dist/PortTool-v1.0.0-linux.tar.gz
+    macOS   : dist/PortTool.app + dist/PortTool-v1.0.0-macos.zip
+"""
+
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+import zipfile
+from datetime import datetime
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DIST_ROOT = os.path.join(ROOT, "dist")
+VERSION = "1.0.0"
+
+IS_WIN = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
+
+APP_NAME = "PortTool"
+
+
+def run(cmd):
+    print(">>", " ".join(cmd), flush=True)
+    result = subprocess.run(cmd, cwd=ROOT)
+    if result.returncode != 0:
+        sys.exit("[ERROR] 命令执行失败，退出码 {}".format(result.returncode))
+
+
+def platform_tag():
+    if IS_WIN:
+        return "win64"
+    if IS_MAC:
+        # CI 上 macos-latest 为 arm64，macos-13 为 x64
+        return "macos-arm64" if platform.machine() == "arm64" else "macos-x64"
+    return "linux-x64"
+
+
+def readme_text():
+    if IS_WIN:
+        return (
+            "系统端口管理工具 v{ver}\n"
+            "==============================\n\n"
+            "【运行】\n"
+            "  双击 PortTool.exe 即可运行，无需安装 Python 或任何依赖。\n"
+            "  PortTool.exe 与 _internal 目录必须放在同一位置，请勿单独复制 exe。\n\n"
+            "【以管理员身份运行】\n"
+            "  终止其他用户的进程需要管理员权限。\n"
+            "  右键 PortTool.exe → 「以管理员身份运行」。\n\n"
+            "【Windows Defender / SmartScreen 提示】\n"
+            "  本程序未做代码签名，首次运行时可能出现安全提示。\n"
+            "  SmartScreen: 点击「更多信息」→「仍要运行」。\n\n"
+            "【卸载】\n"
+            "  直接删除整个文件夹即可，不写入注册表、不留残留。\n"
+        ).format(ver=VERSION)
+
+    if IS_MAC:
+        return (
+            "系统端口管理工具 v{ver}\n"
+            "==============================\n\n"
+            "【运行】\n"
+            "  双击 PortTool.app 即可运行，无需安装 Python。\n\n"
+            "【首次打开被系统拦截】\n"
+            "  本程序未经 Apple 公证，首次打开会提示「无法验证开发者」。\n"
+            "  解决方法：右键 PortTool.app →「打开」→ 再点「打开」。\n"
+            "  或执行：xattr -dr com.apple.quarantine PortTool.app\n\n"
+            "【权限】\n"
+            "  终止属于其他用户的进程需要 sudo 运行。\n\n"
+            "【卸载】\n"
+            "  将 PortTool.app 拖入废纸篓即可。\n"
+        ).format(ver=VERSION)
+
+    return (
+        "系统端口管理工具 v{ver}\n"
+        "==============================\n\n"
+        "【运行】\n"
+        "  ./PortTool\n"
+        "  可创建桌面快捷方式指向该文件。\n\n"
+        "【权限】\n"
+        "  终止属于其他用户的进程需要 sudo 运行。\n"
+        "  tkinter 依赖系统 libtk/libX11，若启动报错请安装：\n"
+        "    Debian/Ubuntu: sudo apt install python3-tk\n"
+        "    Fedora/RHEL  : sudo dnf install python3-tkinter\n\n"
+        "【卸载】\n"
+        "  直接删除整个文件夹即可。\n"
+    ).format(ver=VERSION)
+
+
+def make_archive():
+    """按平台选择压缩格式并打包"""
+    tag = platform_tag()
+    stamp = datetime.now().strftime("%Y%m%d")
+
+    if IS_MAC:
+        # .app 是目录，zip 更便于用户解压后保留包结构
+        out = os.path.join(DIST_ROOT, "PortTool-v{}-{}-{}.zip".format(VERSION, tag, stamp))
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+            for folder, _, files in os.walk(os.path.join(DIST_ROOT, "PortTool.app")):
+                for name in files:
+                    full = os.path.join(folder, name)
+                    rel = os.path.relpath(full, DIST_ROOT)
+                    # 保留符号链接属性（.app 内部 framework 依赖 symlink）
+                    zf.write(full, rel)
+    elif IS_WIN:
+        out = os.path.join(DIST_ROOT, "PortTool-v{}-{}-{}.zip".format(VERSION, tag, stamp))
+        src = os.path.join(DIST_ROOT, "PortTool")
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+            for folder, _, files in os.walk(src):
+                for name in files:
+                    full = os.path.join(folder, name)
+                    arc = os.path.join("PortTool", os.path.relpath(full, src))
+                    zf.write(full, arc)
+    else:
+        # Linux: tar.gz 才能保留可执行权限位
+        out = os.path.join(DIST_ROOT, "PortTool-v{}-{}-{}.tar.gz".format(VERSION, tag, stamp))
+        with tarfile.open(out, "w:gz") as tf:
+            tf.add(os.path.join(DIST_ROOT, "PortTool"), arcname="PortTool")
+
+    return out
+
+
+def main():
+    # 1. 清理旧产物
+    for path in (os.path.join(ROOT, "build"), DIST_ROOT):
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+
+    # 2. PyInstaller 打包
+    run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "porttool.spec"])
+
+    # 3. 校验产物
+    if IS_MAC:
+        target = os.path.join(DIST_ROOT, "PortTool.app")
+    else:
+        target = os.path.join(DIST_ROOT, "PortTool")
+    if not os.path.isdir(target):
+        sys.exit("[ERROR] 未生成 {}".format(target))
+
+    # 4. 写入分发说明
+    doc_dir = target if not IS_MAC else os.path.join(target, "Contents", "Resources")
+    with open(os.path.join(doc_dir, "使用说明.txt"), "w", encoding="utf-8") as f:
+        f.write(readme_text())
+
+    # 5. 打包压缩件
+    out = make_archive()
+    size_mb = os.path.getsize(out) / 1024 / 1024
+    print("\n构建完成: {}".format(out))
+    print("压缩包大小: {:.1f} MB".format(size_mb))
+    print("分发目录: {}".format(target))
+
+
+if __name__ == "__main__":
+    main()
