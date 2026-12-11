@@ -11,6 +11,40 @@ permissions:
   contents: write
 
 jobs:
+  # 只验证源码兼容性，不产出安装包。
+  # 发布仍使用 3.12；这里覆盖 README 声明的最低版本 3.9，防止代码回退。
+  compat:
+    name: Compat (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      # tkinter 用于真实创建一次窗口，验证 GUI 能初始化
+      - name: Install tkinter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk xvfb
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # Linux runner 无显示环境，用 xvfb 提供虚拟屏幕，
+      # 这样能真正验证 Tk 窗口创建，而不是被静默跳过。
+      - name: Compatibility check
+        run: xvfb-run --auto-servernum python check_compat.py
+
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -80,7 +114,7 @@ jobs:
 
   release:
     name: Publish Release
-    needs: build
+    needs: [compat, build]
     # 仅在推送 v* tag 时创建 Release
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest

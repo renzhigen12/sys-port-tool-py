@@ -97,6 +97,14 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+A separate `compat` job verifies the source against **Python 3.9, 3.10 and 3.12** on every push — it imports every module and creates a real Tk window under `xvfb`, catching syntax and API regressions without producing an artifact. Releases are always built with 3.12.
+
+To run the same check locally:
+
+```bash
+python check_compat.py
+```
+
 ## Project structure
 
 ```
