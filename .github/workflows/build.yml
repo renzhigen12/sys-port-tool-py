@@ -15,7 +15,9 @@ jobs:
   # 发布仍使用 3.12；这里覆盖 README 声明的最低版本 3.9，防止代码回退。
   compat:
     name: Compat (py${{ matrix.python }})
-    runs-on: ubuntu-latest
+    # 不能用 ubuntu-latest：它已升级到 26.04，而 setup-python 的 3.9
+    # 预编译包只提供到 24.04，会直接报 "version 3.9 not found"。
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
