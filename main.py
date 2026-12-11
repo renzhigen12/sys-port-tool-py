@@ -50,6 +50,7 @@ def set_window_icon(root):
 
 try:
     from port_gui import PortManagerGUI
+    from i18n import t
 except ImportError as e:
     print(f"导入错误: {e}")
     print("请确保所有必需的文件都在同一目录下")
@@ -73,10 +74,12 @@ def check_dependencies():
         missing_deps.append("sv-ttk")
     
     if missing_deps:
+        # 依赖缺失时 i18n 自身可能不可用，这里保持中英双语硬编码
         messagebox.showerror(
-            "缺少依赖项",
-            f"缺少以下必需的Python包:\n{', '.join(missing_deps)}\n\n"
-            "请使用以下命令安装:\n"
+            "缺少依赖项 / Missing dependencies",
+            "缺少以下必需的 Python 包 / Missing required packages:\n"
+            f"{', '.join(missing_deps)}\n\n"
+            "请使用以下命令安装 / Install with:\n"
             f"pip install {' '.join(missing_deps)}"
         )
         return False
@@ -98,9 +101,9 @@ def main():
     # 创建应用实例
     app = PortManagerGUI(root)
     
-    # 设置窗口关闭事件
+    # 设置窗口关闭事件（使用当前界面语言）
     def on_closing():
-        if messagebox.askokcancel("退出", "确定要退出端口管理工具吗？"):
+        if messagebox.askokcancel(t("exit"), t("confirm_exit")):
             root.destroy()
     
     root.protocol("WM_DELETE_WINDOW", on_closing)

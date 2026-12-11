@@ -10,6 +10,7 @@ import threading
 import time
 from datetime import datetime
 from port_manager import PortManager
+from i18n import t, set_language, get_language, LANGUAGE_NAMES
 try:
     import sv_ttk
 except ImportError:
@@ -21,7 +22,7 @@ class PortManagerGUI:
     
     def __init__(self, root):
         self.root = root
-        self.root.title("系统端口管理工具")
+        self.root.title(t("app_title"))
         self.root.geometry("1000x700")
         self.root.minsize(800, 600)
         
@@ -54,6 +55,50 @@ class PortManagerGUI:
         # 初始化加载端口数据
         self.refresh_ports()
     
+    def on_language_change(self, event=None):
+        """切换语言：保存选择后重建界面"""
+        selected = self.language_var.get()
+        # 反查语言代码
+        code = next((k for k, v in LANGUAGE_NAMES.items() if v == selected), None)
+        if code is None or not set_language(code):
+            return
+        self.rebuild_ui()
+
+    def rebuild_ui(self):
+        """按当前语言重新构建整个界面，保留已加载的数据"""
+        # 记住当前选中的标签页和表内数据，重建后还原
+        try:
+            current_tab = self.notebook.index(self.notebook.select())
+        except Exception:
+            current_tab = 0
+
+        saved_rows = []
+        try:
+            for item in self.port_tree.get_children():
+                saved_rows.append(self.port_tree.item(item, "values"))
+        except Exception:
+            saved_rows = []
+
+        for child in self.root.winfo_children():
+            child.destroy()
+
+        self.root.title(t("app_title"))
+        self.create_widgets()
+
+        # 还原标签页
+        try:
+            if current_tab < len(self.notebook.tabs()):
+                self.notebook.select(current_tab)
+        except Exception:
+            pass
+
+        # 还原表格数据（列顺序与新语言一致）
+        if saved_rows:
+            for row in saved_rows:
+                self.port_tree.insert("", tk.END, values=row)
+
+        self.status_var.set(t("ready"))
+
     def configure_styles(self):
         """配置自定义样式"""
         # 配置标题样式
@@ -86,37 +131,54 @@ class PortManagerGUI:
         main_frame.rowconfigure(2, weight=1)
         
         # 标题
-        title_label = ttk.Label(main_frame, text="系统端口管理工具", style="Title.TLabel")
-        title_label.grid(row=0, column=0, columnspan=3, pady=(0, 20))
-        
+        self.title_label = ttk.Label(main_frame, text=t("app_title"), style="Title.TLabel")
+        self.title_label.grid(row=0, column=0, columnspan=3, pady=(0, 20))
+
         # 操作按钮框架
         button_frame = ttk.Frame(main_frame, style="Card.TFrame")
         button_frame.grid(row=1, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 10))
-        
+
         # 刷新按钮
-        self.refresh_btn = ttk.Button(button_frame, text="刷新端口列表", command=self.refresh_ports, style="Action.TButton")
+        self.refresh_btn = ttk.Button(button_frame, text=t("refresh_ports"), command=self.refresh_ports, style="Action.TButton")
         self.refresh_btn.pack(side=tk.LEFT, padx=(0, 10))
-        
+
         # 查询端口框架
         query_frame = ttk.Frame(button_frame)
         query_frame.pack(side=tk.LEFT, padx=(0, 10))
-        
-        ttk.Label(query_frame, text="查询端口:").pack(side=tk.LEFT)
+
+        self.query_label = ttk.Label(query_frame, text=t("query_port_label"))
+        self.query_label.pack(side=tk.LEFT)
         self.port_entry = ttk.Entry(query_frame, width=10)
         self.port_entry.pack(side=tk.LEFT, padx=(5, 5))
         self.port_entry.bind('<Return>', lambda e: self.query_port())
-        
-        query_btn = ttk.Button(query_frame, text="查询", command=self.query_port, style="Action.TButton")
-        query_btn.pack(side=tk.LEFT)
-        
+
+        self.query_btn = ttk.Button(query_frame, text=t("query"), command=self.query_port, style="Action.TButton")
+        self.query_btn.pack(side=tk.LEFT)
+
         # 杀死进程按钮
-        self.kill_btn = ttk.Button(button_frame, text="杀死选中进程", command=self.kill_selected_process, style="Action.TButton")
+        self.kill_btn = ttk.Button(button_frame, text=t("kill_selected"), command=self.kill_selected_process, style="Action.TButton")
         self.kill_btn.pack(side=tk.LEFT, padx=(0, 10))
-        
+
+        # 语言选择下拉框
+        self.language_frame = ttk.Frame(button_frame)
+        self.language_frame.pack(side=tk.RIGHT, padx=(10, 10))
+        self.language_label = ttk.Label(self.language_frame, text=t("language") + ":")
+        self.language_label.pack(side=tk.LEFT, padx=(0, 5))
+        self.language_var = tk.StringVar(value=LANGUAGE_NAMES[get_language()])
+        self.language_combo = ttk.Combobox(
+            self.language_frame,
+            textvariable=self.language_var,
+            values=[LANGUAGE_NAMES[k] for k in LANGUAGE_NAMES],
+            state="readonly",
+            width=9,
+        )
+        self.language_combo.pack(side=tk.LEFT)
+        self.language_combo.bind("<<ComboboxSelected>>", self.on_language_change)
+
         # 状态标签
-        self.status_var = tk.StringVar(value="就绪")
+        self.status_var = tk.StringVar(value=t("ready"))
         self.status_label = ttk.Label(button_frame, textvariable=self.status_var)
-        self.status_label.pack(side=tk.RIGHT)
+        self.status_label.pack(side=tk.RIGHT, padx=(0, 10))
         
         # 创建Notebook用于多标签页
         self.notebook = ttk.Notebook(main_frame)
@@ -134,20 +196,26 @@ class PortManagerGUI:
     def create_port_list_tab(self):
         """创建端口列表标签页"""
         port_frame = ttk.Frame(self.notebook, style="Card.TFrame")
-        self.notebook.add(port_frame, text="端口列表")
-        
-        # 创建Treeview
-        columns = ('端口', '进程名', 'PID', '状态', '本地地址', '远程地址')
+        self.notebook.add(port_frame, text=t("tab_port_list"))
+
+        # 列标识用固定 key，标题按当前语言渲染，避免切换语言后取不到列
+        columns = ('port', 'process', 'pid', 'status', 'local', 'remote')
+        headings = {
+            'port': t("col_port"),
+            'process': t("col_process"),
+            'pid': t("col_pid"),
+            'status': t("col_status"),
+            'local': t("col_local"),
+            'remote': t("col_remote"),
+        }
         self.port_tree = ttk.Treeview(port_frame, columns=columns, show='headings', height=15)
-        
+
         # 设置列标题和宽度
         for col in columns:
-            self.port_tree.heading(col, text=col)
-            if col == '端口':
+            self.port_tree.heading(col, text=headings[col])
+            if col in ('port', 'pid'):
                 self.port_tree.column(col, width=80, anchor=tk.CENTER)
-            elif col == 'PID':
-                self.port_tree.column(col, width=80, anchor=tk.CENTER)
-            elif col == '状态':
+            elif col == 'status':
                 self.port_tree.column(col, width=100, anchor=tk.CENTER)
             else:
                 self.port_tree.column(col, width=150)
@@ -170,28 +238,28 @@ class PortManagerGUI:
     def create_port_scan_tab(self):
         """创建端口扫描标签页"""
         scan_frame = ttk.Frame(self.notebook, style="Card.TFrame")
-        self.notebook.add(scan_frame, text="端口扫描")
+        self.notebook.add(scan_frame, text=t("tab_port_scan"))
         
         # 扫描设置框架
-        settings_frame = ttk.LabelFrame(scan_frame, text="扫描设置", padding="10")
+        settings_frame = ttk.LabelFrame(scan_frame, text=t("scan_settings"), padding="10")
         settings_frame.pack(fill=tk.X, padx=10, pady=10)
         
         # 端口范围设置
         range_frame = ttk.Frame(settings_frame)
         range_frame.pack(fill=tk.X, pady=(0, 10))
         
-        ttk.Label(range_frame, text="端口范围:").pack(side=tk.LEFT)
-        ttk.Label(range_frame, text="从").pack(side=tk.LEFT, padx=(10, 5))
+        ttk.Label(range_frame, text=t("port_range")).pack(side=tk.LEFT)
+        ttk.Label(range_frame, text=t("range_from")).pack(side=tk.LEFT, padx=(10, 5))
         self.start_port_entry = ttk.Entry(range_frame, width=8)
         self.start_port_entry.insert(0, "1")
         self.start_port_entry.pack(side=tk.LEFT, padx=(0, 5))
-        ttk.Label(range_frame, text="到").pack(side=tk.LEFT, padx=(5, 5))
+        ttk.Label(range_frame, text=t("range_to")).pack(side=tk.LEFT, padx=(5, 5))
         self.end_port_entry = ttk.Entry(range_frame, width=8)
         self.end_port_entry.insert(0, "1000")
         self.end_port_entry.pack(side=tk.LEFT, padx=(0, 10))
         
         # 扫描按钮
-        self.scan_btn = ttk.Button(range_frame, text="开始扫描", command=self.start_port_scan, style="Action.TButton")
+        self.scan_btn = ttk.Button(range_frame, text=t("start_scan"), command=self.start_port_scan, style="Action.TButton")
         self.scan_btn.pack(side=tk.LEFT, padx=(10, 0))
         
         # 进度条
@@ -200,7 +268,7 @@ class PortManagerGUI:
         self.progress_bar.pack(fill=tk.X, pady=(10, 0))
         
         # 结果显示区域
-        result_frame = ttk.LabelFrame(scan_frame, text="扫描结果", padding="10")
+        result_frame = ttk.LabelFrame(scan_frame, text=t("scan_results"), padding="10")
         result_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         
         # 结果文本框
@@ -210,10 +278,10 @@ class PortManagerGUI:
     def create_process_detail_tab(self):
         """创建进程详情标签页"""
         detail_frame = ttk.Frame(self.notebook, style="Card.TFrame")
-        self.notebook.add(detail_frame, text="进程详情")
+        self.notebook.add(detail_frame, text=t("tab_process_detail"))
         
         # 进程信息显示区域
-        info_frame = ttk.LabelFrame(detail_frame, text="进程信息", padding="10")
+        info_frame = ttk.LabelFrame(detail_frame, text=t("process_info"), padding="10")
         info_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         
         # 创建进程详情文本框
@@ -227,7 +295,7 @@ class PortManagerGUI:
         # 杀死进程按钮
         self.kill_process_btn = ttk.Button(
             button_frame,
-            text="杀死该端口的进程",
+            text=t("kill_port_process"),
             command=self.kill_process_from_detail,
             state=tk.DISABLED,
             style="Action.TButton"
@@ -235,7 +303,7 @@ class PortManagerGUI:
         self.kill_process_btn.pack(side=tk.LEFT, padx=(0, 10))
         
         # 当前查询的端口标签
-        self.current_port_var = tk.StringVar(value="未查询端口")
+        self.current_port_var = tk.StringVar(value=t("current_port").format("-"))
         self.current_port_label = ttk.Label(button_frame, textvariable=self.current_port_var)
         self.current_port_label.pack(side=tk.LEFT)
         
@@ -244,7 +312,7 @@ class PortManagerGUI:
     
     def refresh_ports(self):
         """刷新端口列表"""
-        self.status_var.set("正在刷新端口列表...")
+        self.status_var.set(t("refreshing"))
         self.refresh_btn.config(state=tk.DISABLED)
         
         def refresh_thread():
@@ -253,10 +321,10 @@ class PortManagerGUI:
                 
                 # 在主线程中更新UI
                 self.root.after(0, self.update_port_tree, ports)
-                self.root.after(0, lambda: self.status_var.set(f"发现 {len(ports)} 个正在使用的端口"))
+                self.root.after(0, lambda: self.status_var.set(t("found_ports", n=len(ports))))
                 
             except Exception as e:
-                self.root.after(0, lambda: self.status_var.set(f"刷新失败: {str(e)}"))
+                self.root.after(0, lambda: self.status_var.set(t("refresh_failed", error=str(e))))
             finally:
                 self.root.after(0, lambda: self.refresh_btn.config(state=tk.NORMAL))
         
@@ -284,18 +352,18 @@ class PortManagerGUI:
         """查询指定端口"""
         port_str = self.port_entry.get().strip()
         if not port_str:
-            messagebox.showwarning("警告", "请输入要查询的端口号")
+            messagebox.showwarning(t("warning"), t("enter_port"))
             return
         
         try:
             port = int(port_str)
             if port < 1 or port > 65535:
-                raise ValueError("端口号必须在1-65535之间")
+                raise ValueError("1-65535")
         except ValueError as e:
-            messagebox.showerror("错误", f"无效的端口号: {str(e)}")
+            messagebox.showerror(t("error"), t("invalid_port", error=str(e)))
             return
         
-        self.status_var.set(f"正在查询端口 {port}...")
+        self.status_var.set(t("querying_port", port=port))
         
         def query_thread():
             try:
@@ -303,15 +371,15 @@ class PortManagerGUI:
                 
                 if process:
                     self.root.after(0, self.show_process_detail, process)
-                    self.root.after(0, lambda: self.status_var.set(f"端口 {port} 被进程占用"))
+                    self.root.after(0, lambda: self.status_var.set(t("port_occupied", port=port)))
                 else:
                     # 如果端口未被占用，清空进程详情并禁用杀死按钮
                     self.root.after(0, self.clear_process_detail)
-                    self.root.after(0, lambda: messagebox.showinfo("查询结果", f"端口 {port} 未被占用"))
-                    self.root.after(0, lambda: self.status_var.set(f"端口 {port} 未被占用"))
+                    self.root.after(0, lambda: messagebox.showinfo(t("query_result"), t("port_free", port=port)))
+                    self.root.after(0, lambda: self.status_var.set(t("port_free", port=port)))
                     
             except Exception as e:
-                self.root.after(0, lambda: self.status_var.set(f"查询失败: {str(e)}"))
+                self.root.after(0, lambda: self.status_var.set(t("query_failed", error=str(e))))
         
         threading.Thread(target=query_thread, daemon=True).start()
     
@@ -327,33 +395,44 @@ class PortManagerGUI:
         self.process_detail_text.config(state=tk.NORMAL)
         self.process_detail_text.delete(1.0, tk.END)
         
-        detail_text = f"""进程ID (PID): {process['pid']}
-进程名称: {process['name']}
-可执行文件路径: {process.get('exe', 'N/A')}
-命令行参数: {process.get('cmdline', 'N/A')}
-进程状态: {process.get('status', 'N/A')}
-CPU使用率: {process.get('cpu_percent', 'N/A')}%
-内存使用率: {process.get('memory_percent', 'N/A')}%
-创建时间: {datetime.fromtimestamp(process.get('create_time', 0)).strftime('%Y-%m-%d %H:%M:%S')}
-"""
-        
+        detail_text = (
+            "{pid}: {pid_v}\n"
+            "{name}: {name_v}\n"
+            "{exe}: {exe_v}\n"
+            "{cmdline}: {cmdline_v}\n"
+            "{status}: {status_v}\n"
+            "CPU%: {cpu_v}%\n"
+            "{memory}: {mem_v}%\n"
+            "{created}: {created_v}\n"
+        ).format(
+            pid=t("info_pid"), pid_v=process['pid'],
+            name=t("info_name"), name_v=process['name'],
+            exe=t("info_exe"), exe_v=process.get('exe', 'N/A'),
+            cmdline=t("info_cmdline"), cmdline_v=process.get('cmdline', 'N/A'),
+            status=t("info_status"), status_v=process.get('status', 'N/A'),
+            cpu_v=process.get('cpu_percent', 'N/A'),
+            memory=t("info_memory"), mem_v=process.get('memory_percent', 'N/A'),
+            created=t("info_create_time"),
+            created_v=datetime.fromtimestamp(process.get('create_time', 0)).strftime('%Y-%m-%d %H:%M:%S'),
+        )
+
         if 'memory_info' in process:
             mem_info = process['memory_info']
-            detail_text += f"""
-内存信息:
-  RSS (物理内存): {mem_info.rss / 1024 / 1024:.2f} MB
-  VMS (虚拟内存): {mem_info.vms / 1024 / 1024:.2f} MB
-"""
-        
+            detail_text += (
+                "\n{}:\n"
+                "  RSS: {:.2f} MB\n"
+                "  VMS: {:.2f} MB\n"
+            ).format(t("info_memory"), mem_info.rss / 1024 / 1024, mem_info.vms / 1024 / 1024)
+
         self.process_detail_text.insert(tk.END, detail_text)
         self.process_detail_text.config(state=tk.DISABLED)
-        
+
         # 更新当前端口显示
         port = self.port_entry.get().strip()
         if port:
-            self.current_port_var.set(f"当前端口: {port}")
+            self.current_port_var.set(t("current_port").format(port))
         else:
-            self.current_port_var.set("未指定端口")
+            self.current_port_var.set(t("port_unspecified"))
         
         # 启用杀死进程按钮
         self.kill_process_btn.config(state=tk.NORMAL)
@@ -362,7 +441,7 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
         """杀死选中的进程"""
         selection = self.port_tree.selection()
         if not selection:
-            messagebox.showwarning("警告", "请先选择要杀死进程的端口")
+            messagebox.showwarning(t("warning"), t("select_port_first"))
             return
         
         item = self.port_tree.item(selection[0])
@@ -372,37 +451,34 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
         process_name = values[1]
         
         if pid == 'N/A':
-            messagebox.showerror("错误", "无法获取进程ID")
+            messagebox.showerror(t("error"), t("cannot_get_pid"))
             return
         
         # 确认对话框
         result = messagebox.askyesno(
-            "确认",
-            f"确定要杀死占用端口 {port} 的进程吗？\n\n"
-            f"进程名: {process_name}\n"
-            f"PID: {pid}\n\n"
-            f"警告: 这可能会导致相关应用程序异常退出！"
+            t("kill_confirm_title"),
+            t("confirm_kill", name=process_name, pid=pid, port=port),
         )
         
         if result:
-            self.status_var.set(f"正在杀死进程 {pid}...")
+            self.status_var.set(t("killing_process", pid=pid))
             
             def kill_thread():
                 try:
                     success = self.port_manager.kill_process_by_port(port)
                     
                     if success:
-                        self.root.after(0, lambda: self.status_var.set(f"成功杀死进程 {pid}"))
-                        self.root.after(0, lambda: messagebox.showinfo("成功", f"已成功杀死进程 {pid}"))
+                        self.root.after(0, lambda: self.status_var.set(t("kill_success", pid=pid)))
+                        self.root.after(0, lambda: messagebox.showinfo(t("success"), t("killed_ok", pid=pid)))
                         # 刷新端口列表
                         self.root.after(1000, self.refresh_ports)
                     else:
-                        self.root.after(0, lambda: self.status_var.set(f"杀死进程 {pid} 失败"))
-                        self.root.after(0, lambda: messagebox.showerror("失败", f"无法杀死进程 {pid}，可能权限不足"))
+                        self.root.after(0, lambda: self.status_var.set(t("kill_failed", pid=pid)))
+                        self.root.after(0, lambda: messagebox.showerror(t("failed"), t("kill_permission_denied", pid=pid)))
                         
                 except Exception as e:
-                    self.root.after(0, lambda: self.status_var.set(f"杀死进程失败: {str(e)}"))
-                    self.root.after(0, lambda: messagebox.showerror("错误", f"杀死进程时出错: {str(e)}"))
+                    self.root.after(0, lambda: self.status_var.set(t("kill_error", error=str(e))))
+                    self.root.after(0, lambda: messagebox.showerror(t("error"), t("kill_error_detail", error=str(e))))
             
             threading.Thread(target=kill_thread, daemon=True).start()
     
@@ -426,19 +502,19 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
             end_port = int(self.end_port_entry.get())
             
             if start_port < 1 or end_port > 65535 or start_port > end_port:
-                raise ValueError("端口范围无效")
-            
+                raise ValueError(t("invalid_range", error=""))
+
             # 限制扫描范围，避免过大的范围导致性能问题
             if end_port - start_port > 5000:
                 result = messagebox.askyesno(
-                    "警告",
-                    f"扫描范围较大({end_port - start_port + 1}个端口)，可能需要较长时间。\n是否继续？"
+                    t("warning"),
+                    t("confirm_scan", start=start_port, end=end_port, count=end_port - start_port + 1),
                 )
                 if not result:
                     return
             
         except ValueError as e:
-            messagebox.showerror("错误", f"无效的端口范围: {str(e)}")
+            messagebox.showerror(t("error"), t("invalid_range", error=str(e)))
             return
         
         self.scan_btn.config(state=tk.DISABLED)
@@ -447,8 +523,8 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
         # 清空结果文本框
         self.scan_result_text.config(state=tk.NORMAL)
         self.scan_result_text.delete(1.0, tk.END)
-        self.scan_result_text.insert(tk.END, f"正在快速扫描端口 {start_port}-{end_port}...\n")
-        self.scan_result_text.insert(tk.END, f"使用多线程并发扫描，请稍候...\n\n")
+        self.scan_result_text.insert(tk.END, t("scan_starting", start=start_port, end=end_port) + "\n")
+        self.scan_result_text.insert(tk.END, t("scan_multithread") + "\n\n")
         self.scan_result_text.config(state=tk.DISABLED)
         
         def scan_thread():
@@ -477,28 +553,28 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
                 scan_duration = end_time - start_time
                 
                 # 显示扫描结果摘要
-                self.root.after(0, self.add_scan_result, f"\n扫描完成！用时 {scan_duration:.2f} 秒\n")
-                self.root.after(0, self.add_scan_result, f"总扫描端口数: {total}\n")
-                self.root.after(0, self.add_scan_result, f"可用端口数: {len(available_ports)}\n")
-                self.root.after(0, self.add_scan_result, f"占用端口数: {len(busy_ports)}\n")
-                
+                self.root.after(0, self.add_scan_result, t("scan_summary_done", duration=scan_duration) + "\n")
+                self.root.after(0, self.add_scan_result, t("scan_total", n=total) + "\n")
+                self.root.after(0, self.add_scan_result, t("scan_available_count", n=len(available_ports)) + "\n")
+                self.root.after(0, self.add_scan_result, t("scan_busy_count", n=len(busy_ports)) + "\n")
+
                 # 显示前20个可用端口
                 if available_ports:
-                    self.root.after(0, self.add_scan_result, f"\n前20个可用端口: {', '.join(map(str, available_ports[:20]))}")
+                    self.root.after(0, self.add_scan_result, t("scan_top_available", ports=', '.join(map(str, available_ports[:20]))))
                     if len(available_ports) > 20:
-                        self.root.after(0, self.add_scan_result, f" ... (共{len(available_ports)}个)")
-                
+                        self.root.after(0, self.add_scan_result, t("scan_more", n=len(available_ports)))
+
                 # 显示前20个占用端口
                 if busy_ports:
-                    self.root.after(0, self.add_scan_result, f"\n前20个占用端口: {', '.join(map(str, busy_ports[:20]))}")
+                    self.root.after(0, self.add_scan_result, t("scan_top_busy", ports=', '.join(map(str, busy_ports[:20]))))
                     if len(busy_ports) > 20:
-                        self.root.after(0, self.add_scan_result, f" ... (共{len(busy_ports)}个)")
+                        self.root.after(0, self.add_scan_result, t("scan_more", n=len(busy_ports)))
                 
-                self.root.after(0, lambda: self.status_var.set(f"端口扫描完成 - 用时 {scan_duration:.2f}s"))
+                self.root.after(0, lambda: self.status_var.set(t("scan_done", duration=scan_duration)))
                 
             except Exception as e:
-                self.root.after(0, lambda: self.add_scan_result, f"\n扫描出错: {str(e)}\n")
-                self.root.after(0, lambda: self.status_var.set(f"扫描失败: {str(e)}"))
+                self.root.after(0, lambda: self.add_scan_result, t("scan_error", error=str(e)) + "\n")
+                self.root.after(0, lambda: self.status_var.set(t("scan_failed", error=str(e))))
             finally:
                 self.root.after(0, lambda: self.scan_btn.config(state=tk.NORMAL))
         
@@ -515,7 +591,7 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
         """清空进程详情"""
         self.process_detail_text.config(state=tk.NORMAL)
         self.process_detail_text.delete(1.0, tk.END)
-        self.process_detail_text.insert(tk.END, "端口未被占用或查询失败")
+        self.process_detail_text.insert(tk.END, t("no_process_found"))
         self.process_detail_text.config(state=tk.DISABLED)
         
         # 禁用杀死进程按钮
@@ -524,9 +600,9 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
         # 更新当前端口显示
         port = self.port_entry.get().strip()
         if port:
-            self.current_port_var.set(f"端口 {port}: 未被占用")
+            self.current_port_var.set(t("current_port").format(port))
         else:
-            self.current_port_var.set("未指定端口")
+            self.current_port_var.set(t("port_unspecified"))
         
         # 清空当前进程信息
         self.current_process = None
@@ -534,18 +610,18 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
     def kill_process_from_detail(self):
         """从进程详情页面杀死进程"""
         if not self.current_process:
-            messagebox.showerror("错误", "没有可操作的进程")
+            messagebox.showerror(t("error"), t("no_process_to_kill"))
             return
         
         port = self.port_entry.get().strip()
         if not port:
-            messagebox.showerror("错误", "未指定端口号")
+            messagebox.showerror(t("error"), t("no_port_input"))
             return
         
         try:
             port = int(port)
         except ValueError:
-            messagebox.showerror("错误", "无效的端口号")
+            messagebox.showerror(t("error"), t("invalid_port_short"))
             return
         
         process = self.current_process
@@ -554,15 +630,12 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
         
         # 确认对话框
         result = messagebox.askyesno(
-            "确认",
-            f"确定要杀死占用端口 {port} 的进程吗？\n\n"
-            f"进程名: {process_name}\n"
-            f"PID: {pid}\n\n"
-            f"警告: 这可能会导致相关应用程序异常退出！"
+            t("kill_confirm_title"),
+            t("confirm_kill", name=process_name, pid=pid, port=port),
         )
         
         if result:
-            self.status_var.set(f"正在杀死进程 {pid}...")
+            self.status_var.set(t("detail_killing", pid=pid))
             self.kill_process_btn.config(state=tk.DISABLED)
             
             def kill_thread():
@@ -570,21 +643,21 @@ CPU使用率: {process.get('cpu_percent', 'N/A')}%
                     success = self.port_manager.kill_process_by_port(port)
                     
                     if success:
-                        self.root.after(0, lambda: self.status_var.set(f"成功杀死进程 {pid}"))
-                        self.root.after(0, lambda: messagebox.showinfo("成功", f"已成功杀死进程 {pid}"))
+                        self.root.after(0, lambda: self.status_var.set(t("detail_kill_success", pid=pid)))
+                        self.root.after(0, lambda: messagebox.showinfo(t("success"), t("detail_killed_ok", pid=pid)))
                         # 清空进程详情
                         self.root.after(1000, self.clear_process_detail)
                         # 刷新端口列表
                         self.root.after(1500, self.refresh_ports)
                     else:
-                        self.root.after(0, lambda: self.status_var.set(f"杀死进程 {pid} 失败"))
-                        self.root.after(0, lambda: messagebox.showerror("失败", f"无法杀死进程 {pid}，可能权限不足"))
+                        self.root.after(0, lambda: self.status_var.set(t("detail_kill_failed", pid=pid)))
+                        self.root.after(0, lambda: messagebox.showerror(t("failed"), t("detail_kill_denied", pid=pid)))
                         # 重新启用按钮
                         self.root.after(0, lambda: self.kill_process_btn.config(state=tk.NORMAL))
                         
                 except Exception as e:
-                    self.root.after(0, lambda: self.status_var.set(f"杀死进程失败: {str(e)}"))
-                    self.root.after(0, lambda: messagebox.showerror("错误", f"杀死进程时出错: {str(e)}"))
+                    self.root.after(0, lambda: self.status_var.set(t("detail_kill_error", error=str(e))))
+                    self.root.after(0, lambda: messagebox.showerror(t("error"), t("detail_kill_error", error=str(e))))
                     # 重新启用按钮
                     self.root.after(0, lambda: self.kill_process_btn.config(state=tk.NORMAL))
             

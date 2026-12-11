@@ -13,6 +13,7 @@
 - ⚡ **进程管理** —— 终止占用端口的进程，操作前需确认
 - 📡 **端口扫描** —— 扫描指定端口范围，找出空闲端口
 - 🎨 **现代界面** —— 基于 Sun Valley 主题，耗时操作在后台线程执行，界面不会卡顿
+- 🌐 **中英双语界面** —— 右上角下拉框可随时切换中文 / English，选择会被记住，下次启动自动沿用
 
 ## 下载安装
 
@@ -112,6 +113,8 @@ port-tool/
 ├── main.py                    # 程序入口
 ├── port_gui.py                # tkinter 界面
 ├── port_manager.py            # 端口 / 进程核心逻辑（psutil）
+├── i18n.py                    # 界面多语言词条（中文 / English）
+├── check_compat.py            # Python 版本兼容性检查
 ├── make_icon.py               # 生成 .ico / .png / .icns
 ├── build.py                   # 打包脚本
 ├── porttool.spec              # PyInstaller 配置（三平台通用）

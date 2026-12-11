@@ -56,53 +56,89 @@ def platform_tag():
 
 
 def readme_text():
+    """生成中英双语的随包使用说明"""
+    header = (
+        "系统端口管理工具 / System Port Tool  v{ver}\n"
+        "============================================================\n\n"
+    ).format(ver=VERSION)
+
     if IS_WIN:
-        return (
-            "系统端口管理工具 v{ver}\n"
-            "==============================\n\n"
-            "【运行】\n"
-            "  双击 PortTool.exe 即可运行，无需安装 Python 或任何依赖。\n"
-            "  PortTool.exe 与 _internal 目录必须放在同一位置，请勿单独复制 exe。\n\n"
-            "【以管理员身份运行】\n"
-            "  终止其他用户的进程需要管理员权限。\n"
-            "  右键 PortTool.exe → 「以管理员身份运行」。\n\n"
-            "【Windows Defender / SmartScreen 提示】\n"
-            "  本程序未做代码签名，首次运行时可能出现安全提示。\n"
-            "  SmartScreen: 点击「更多信息」→「仍要运行」。\n\n"
-            "【卸载】\n"
-            "  直接删除整个文件夹即可，不写入注册表、不留残留。\n"
-        ).format(ver=VERSION)
+        zh = (
+            "【中文】\n"
+            "  运行：双击 PortTool.exe 即可，无需安装 Python 或任何依赖。\n"
+            "        PortTool.exe 与 _internal 目录必须放在同一位置，请勿单独复制 exe。\n"
+            "  提权：终止其他用户的进程需要管理员权限。\n"
+            "        右键 PortTool.exe →「以管理员身份运行」。\n"
+            "  安全提示：本程序未做代码签名，首次运行可能出现 SmartScreen 提示，\n"
+            "        点击「更多信息」→「仍要运行」即可。\n"
+            "  语言：界面右上角可切换中文 / English，选择会被记住。\n"
+            "  卸载：直接删除整个文件夹，不写入注册表、不留残留。\n"
+        )
+        en = (
+            "[English]\n"
+            "  Run: Double-click PortTool.exe. No Python or dependencies required.\n"
+            "       PortTool.exe and the _internal folder must stay together;\n"
+            "       do not copy the exe on its own.\n"
+            "  Privileges: Killing processes owned by other users requires admin rights.\n"
+            "       Right-click PortTool.exe -> \"Run as administrator\".\n"
+            "  Security prompt: This build is not code-signed. SmartScreen may warn on\n"
+            "       first launch. Click \"More info\" -> \"Run anyway\".\n"
+            "  Language: Switch between 中文 / English at the top right of the window.\n"
+            "       Your choice is remembered.\n"
+            "  Uninstall: Delete the whole folder. Nothing is written to the registry.\n"
+        )
+        return header + zh + "\n" + en
 
     if IS_MAC:
-        return (
-            "系统端口管理工具 v{ver}\n"
-            "==============================\n\n"
-            "【运行】\n"
-            "  双击 PortTool.app 即可运行，无需安装 Python。\n\n"
-            "【首次打开被系统拦截】\n"
-            "  本程序未经 Apple 公证，首次打开会提示「无法验证开发者」。\n"
-            "  解决方法：右键 PortTool.app →「打开」→ 再点「打开」。\n"
-            "  或执行：xattr -dr com.apple.quarantine PortTool.app\n\n"
-            "【权限】\n"
-            "  终止属于其他用户的进程需要 sudo 运行。\n\n"
-            "【卸载】\n"
-            "  将 PortTool.app 拖入废纸篓即可。\n"
-        ).format(ver=VERSION)
+        zh = (
+            "【中文】\n"
+            "  运行：双击 PortTool.app 即可，无需安装 Python。\n"
+            "  首次打开被系统拦截：本程序未经 Apple 公证，首次打开会提示「无法验证开发者」。\n"
+            "        解决方法：右键 PortTool.app →「打开」→ 再点「打开」。\n"
+            "        或在终端执行：xattr -dr com.apple.quarantine PortTool.app\n"
+            "  提权：终止属于其他用户的进程需要 sudo 运行。\n"
+            "  语言：界面右上角可切换中文 / English，选择会被记住。\n"
+            "  卸载：将 PortTool.app 拖入废纸篓即可。\n"
+        )
+        en = (
+            "[English]\n"
+            "  Run: Double-click PortTool.app. No Python required.\n"
+            "  First launch blocked: This app is not notarized by Apple, so Gatekeeper\n"
+            "       will refuse to open it the first time. Right-click PortTool.app ->\n"
+            "       \"Open\" -> \"Open\" again, or run:\n"
+            "       xattr -dr com.apple.quarantine PortTool.app\n"
+            "  Privileges: Killing processes owned by other users requires sudo.\n"
+            "  Language: Switch between 中文 / English at the top right of the window.\n"
+            "       Your choice is remembered.\n"
+            "  Uninstall: Drag PortTool.app to the Trash.\n"
+        )
+        return header + zh + "\n" + en
 
-    return (
-        "系统端口管理工具 v{ver}\n"
-        "==============================\n\n"
-        "【运行】\n"
-        "  ./PortTool\n"
-        "  可创建桌面快捷方式指向该文件。\n\n"
-        "【权限】\n"
-        "  终止属于其他用户的进程需要 sudo 运行。\n"
-        "  tkinter 依赖系统 libtk/libX11，若启动报错请安装：\n"
-        "    Debian/Ubuntu: sudo apt install python3-tk\n"
-        "    Fedora/RHEL  : sudo dnf install python3-tkinter\n\n"
-        "【卸载】\n"
-        "  直接删除整个文件夹即可。\n"
-    ).format(ver=VERSION)
+    zh = (
+        "【中文】\n"
+        "  运行：./PortTool\n"
+        "        可创建桌面快捷方式指向该文件。\n"
+        "  提权：终止属于其他用户的进程需要 sudo 运行。\n"
+        "  依赖：tkinter 依赖系统 libtk/libX11，若启动报错请安装：\n"
+        "        Debian/Ubuntu: sudo apt install python3-tk\n"
+        "        Fedora/RHEL  : sudo dnf install python3-tkinter\n"
+        "  语言：界面右上角可切换中文 / English，选择会被记住。\n"
+        "  卸载：直接删除整个文件夹即可。\n"
+    )
+    en = (
+        "[English]\n"
+        "  Run: ./PortTool\n"
+        "       You can create a desktop shortcut pointing to this file.\n"
+        "  Privileges: Killing processes owned by other users requires sudo.\n"
+        "  Dependencies: tkinter relies on the system libtk/libX11. If it fails to\n"
+        "       start, install the tk bindings:\n"
+        "       Debian/Ubuntu: sudo apt install python3-tk\n"
+        "       Fedora/RHEL  : sudo dnf install python3-tkinter\n"
+        "  Language: Switch between 中文 / English at the top right of the window.\n"
+        "       Your choice is remembered.\n"
+        "  Uninstall: Delete the whole folder.\n"
+    )
+    return header + zh + "\n" + en
 
 
 def make_archive():

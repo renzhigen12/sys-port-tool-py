@@ -13,6 +13,7 @@ Runs on **Windows**, **Linux**, and **macOS**. Ships as a standalone executable 
 - ⚡ **Process management** — kill the process occupying a port, with confirmation
 - 📡 **Port scanner** — scan a port range to find which ports are free
 - 🎨 **Modern UI** — themed interface (Sun Valley ttk) with async operations that never block the window
+- 🌐 **Bilingual UI** — switch between English and 中文 from the dropdown in the top-right corner; the choice is remembered across launches
 
 ## Download
 
@@ -112,6 +113,8 @@ port-tool/
 ├── main.py                    # Entry point
 ├── port_gui.py                # tkinter interface
 ├── port_manager.py            # Port/process logic (psutil)
+├── i18n.py                    # UI translations (English / 中文)
+├── check_compat.py            # Python version compatibility check
 ├── make_icon.py               # Generates .ico / .png / .icns
 ├── build.py                   # Packaging script
 ├── porttool.spec              # PyInstaller config (all platforms)
