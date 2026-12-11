@@ -50,9 +50,6 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # macos-13 是 GitHub 仅剩的 Intel Mac runner，调度极慢甚至长期排队，
-    # 失败/超时不阻塞其他平台和 Release 流程。
-    continue-on-error: ${{ matrix.optional || false }}
     strategy:
       # 一个平台失败时不影响其他平台继续构建，便于一次性看到全部问题
       fail-fast: false
@@ -65,9 +62,6 @@ jobs:
             artifact: linux
           - os: macos-latest
             artifact: macos-arm64
-          - os: macos-13
-            artifact: macos-x64
-            optional: true
 
     steps:
       - uses: actions/checkout@v4
@@ -114,8 +108,46 @@ jobs:
       - name: Show build output
         run: python -c "import os; [print('%8.1f MB  %s' % (os.path.getsize('dist/'+f)/1048576, f)) for f in sorted(os.listdir('dist')) if f.endswith(('.zip','.tar.gz'))]"
 
+  # macOS Intel 版单独一个 job：macos-13 是 GitHub 仅剩的 Intel Mac runner，
+  # 调度经常排队十几分钟甚至更久。放在 matrix 里会让整个 build job 无法结束，
+  # 进而一直阻塞 release。独立后它失败或卡住都不影响主流程，产物出来就会上传。
+  build-macos-intel:
+    name: Build (macos-13, optional)
+    runs-on: macos-13
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller pillow
+
+      - name: Generate icons
+        run: python make_icon.py
+
+      - name: Build
+        run: python build.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PortTool-macos-x64
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
   release:
     name: Publish Release
+    # 刻意不依赖 build-macos-intel：Intel 版迟到或失败都不该拦住发布，
+    # 它若及时完成，产物会在下面的 download 步骤里被一并收走。
     needs: [compat, build]
     # 仅在推送 v* tag 时创建 Release
     if: startsWith(github.ref, 'refs/tags/v')
@@ -128,7 +160,7 @@ jobs:
           merge-multiple: true
 
       - name: List artifacts
-        run: ls -lh artifacts
+        run: python -c "import os; [print('%8.1f MB  %s' % (os.path.getsize('artifacts/'+f)/1048576, f)) for f in sorted(os.listdir('artifacts'))]"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -144,7 +176,10 @@ jobs:
             | Windows 64 位 | `*-win64-*.zip` |
             | Linux x64 | `*-linux-x64-*.tar.gz` |
             | macOS (Apple Silicon) | `*-macos-arm64-*.zip` |
-            | macOS (Intel) | `*-macos-x64-*.zip` |
+            | macOS (Intel) | `*-macos-x64-*.zip`（若存在） |
+
+            > macOS Intel 版依赖 GitHub 的 `macos-13` runner，调度不稳定，
+            > 可能缺席本次发布。Apple Silicon 版可通过 Rosetta 2 在 Intel 机器上运行。
 
             无需安装 Python，解压后直接运行。详细说明见压缩包内的 `使用说明.txt`。
 
