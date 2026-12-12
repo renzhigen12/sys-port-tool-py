@@ -196,7 +196,7 @@ jobs:
             > macOS Intel 版依赖 GitHub 的 `macos-13` runner，调度不稳定，
             > 可能缺席本次发布。Apple Silicon 版可通过 Rosetta 2 在 Intel 机器上运行。
 
-            无需安装 Python，解压后直接运行。详细说明见压缩包内的 `使用说明.txt`。
+            无需安装 Python，解压后直接运行。详细说明见压缩包内的 `README.txt`。
 
             ### 安全提示
 
