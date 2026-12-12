@@ -76,8 +76,8 @@ PyInstaller **不支持交叉编译** —— 每个平台必须在对应系统�
 
 ```bash
 pip install pyinstaller pillow
-python make_icon.py      # 重新生成 .ico / .png / .icns
-python build.py          # 产物输出到 dist/
+python scripts/make_icon.py      # 重新生成 .ico / .png / .icns
+python scripts/build.py          # 产物输出到 dist/
 ```
 
 各平台产物：
@@ -101,12 +101,13 @@ git push origin v1.0.0
 
 另有独立的 `compat` job，在每次推送时用 **Python 3.9、3.10、3.12** 验证源码兼容性 —— 它会导入全部模块，并在 `xvfb` 虚拟屏幕下真实创建一个 Tk 窗口，在不产出安装包的前提下拦截语法和 API 兼容性回退。正式发布的包始终用 3.12 构建。
 
-每个平台的构建之后都会跑一次**冒烟测试**（`smoke_test.py`）：真正启动打包出的二进制，保持运行数秒，并确认出现了正常的应用窗口。那些「能构建但一启动就崩」的产物——最常见的打包故障——会让 job 直接失败，而不是被发布出去。
+每个平台的构建之后都会跑一次**冒烟测试**（`tests/smoke_test.py`）：真正启动打包出的二进制，保持运行数秒，并确认出现了正常的应用窗口。那些「能构建但一启动就崩」的产物——最常见的打包故障——会让 job 直接失败，而不是被发布出去。
 
 本地也可以跑同样的检查：
 
 ```bash
-python check_compat.py
+python tests/check_compat.py
+python tests/smoke_test.py   # 需先构建 dist/ 产物
 ```
 
 ## 项目结构
@@ -117,11 +118,20 @@ port-tool/
 ├── port_gui.py                # tkinter 界面
 ├── port_manager.py            # 端口 / 进程核心逻辑（psutil）
 ├── i18n.py                    # 界面多语言词条（中文 / English）
-├── check_compat.py            # Python 版本兼容性检查
-├── make_icon.py               # 生成 .ico / .png / .icns
-├── build.py                   # 打包脚本
+├── assets/                    # 图标与预览图
+│   ├── icon.ico               # Windows 图标
+│   ├── icon.icns              # macOS 图标
+│   ├── icon.png               # Linux 窗口图标
+│   └── icon_preview.png       # 生成的预览图，不参与打包
+├── scripts/
+│   ├── make_icon.py           # 生成图标到 assets/
+│   └── build.py               # 打包脚本
+├── tests/
+│   ├── check_compat.py        # Python 版本 / 导入 / GUI 检查
+│   └── smoke_test.py          # 启动打包产物做冒烟测试
 ├── porttool.spec              # PyInstaller 配置（三平台通用）
 ├── requirements.txt
+├── runPortTool.bat            # Windows 源码启动器
 └── .github/workflows/build.yml
 ```
 

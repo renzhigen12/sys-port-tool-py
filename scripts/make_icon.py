@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Generate icon.ico for the port manager tool.
+Generate app icons for the port manager tool.
 Draws a modern flat icon: rounded-square blue gradient background,
 white ethernet-port glyph (body + pins) and a green activity LED.
-Run with the project venv:  .venv\\Scripts\\python make_icon.py
+Run with the project venv (from the project root):
+    .venv\\Scripts\\python scripts/make_icon.py
 """
 
+import os
+
 from PIL import Image, ImageDraw
+
+# 图标统一输出到 assets/，与预览图放在一起
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS_DIR = os.path.join(ROOT, "assets")
+os.makedirs(ASSETS_DIR, exist_ok=True)
 
 S = 1024  # master canvas (supersampled, downscaled for each ico size)
 MARGIN = 64
@@ -64,15 +72,19 @@ for i in range(3):
 
 # --- export: multi-size .ico + PNG (Linux) + .icns (macOS) ---------------
 sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
-img.save("icon.ico", sizes=sizes)
+img.save(os.path.join(ASSETS_DIR, "icon.ico"), sizes=sizes)
 
 # 256px PNG：Linux 窗口图标用
-img.resize((256, 256), Image.Resampling.LANCZOS).save("icon.png")
+img.resize((256, 256), Image.Resampling.LANCZOS).save(
+    os.path.join(ASSETS_DIR, "icon.png")
+)
 
 # 256px PNG 预览图（不参与打包）
-img.resize((256, 256), Image.Resampling.LANCZOS).save("icon_preview.png")
+img.resize((256, 256), Image.Resampling.LANCZOS).save(
+    os.path.join(ASSETS_DIR, "icon_preview.png")
+)
 
 # macOS .icns 要求多尺寸，PIL 会写入标准 icns 类型
-img.save("icon.icns", format="ICNS")
+img.save(os.path.join(ASSETS_DIR, "icon.icns"), format="ICNS")
 
-print("icon.ico / icon.png / icon.icns / icon_preview.png generated")
+print("assets/icon.ico / icon.png / icon.icns / icon_preview.png generated")

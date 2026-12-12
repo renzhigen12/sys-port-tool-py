@@ -12,12 +12,12 @@
 4. 能正常终止
 
 因为被测程序是 GUI，在没有显示环境的机器上需要虚拟屏幕：
-    Linux : xvfb-run --auto-servernum python smoke_test.py
+    Linux : xvfb-run --auto-servernum python tests/smoke_test.py
     macOS : 原生有窗口服务，直接运行即可
     Windows: 直接运行即可
 
 用法:
-    python smoke_test.py [--timeout 8]
+    python tests/smoke_test.py [--timeout 8]
 
 退出码 0 表示通过。
 """
@@ -30,7 +30,8 @@ import subprocess
 import sys
 import time
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+# 本脚本位于 tests/，项目根目录是它的上一级
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_ROOT = os.path.join(ROOT, "dist")
 
 IS_WIN = sys.platform == "win32"
@@ -183,7 +184,7 @@ def main():
 
     exe = find_executable()
     if not exe:
-        return fail("未找到打包产物，请先运行 build.py")
+        return fail("未找到打包产物，请先运行 python scripts/build.py")
 
     size_mb = os.path.getsize(exe) / 1024 / 1024
     print("[OK]   找到可执行文件: {:.1f} MB".format(size_mb))

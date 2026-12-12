@@ -4,12 +4,12 @@
 构建独立发行版（Windows / Linux / macOS）
 
 用法（项目根目录）:
-    python build.py
+    python scripts/build.py
 
 产物:
-    Windows : dist/PortTool/  + dist/PortTool-v1.0.0-win64.zip
-    Linux   : dist/PortTool/  + dist/PortTool-v1.0.0-linux.tar.gz
-    macOS   : dist/PortTool.app + dist/PortTool-v1.0.0-macos.zip
+    Windows : dist/PortTool/  + dist/PortTool-v*-win64-*.zip
+    Linux   : dist/PortTool/  + dist/PortTool-v*-linux-x64-*.tar.gz
+    macOS   : dist/PortTool.app + dist/PortTool-v*-macos-*.zip
 """
 
 import os
@@ -21,7 +21,8 @@ import tarfile
 import zipfile
 from datetime import datetime
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+# 本脚本位于 scripts/，项目根目录是它的上一级
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_ROOT = os.path.join(ROOT, "dist")
 VERSION = "1.0.3"
 

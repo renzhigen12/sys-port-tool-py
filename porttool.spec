@@ -20,17 +20,19 @@ IS_MAC = sys.platform == "darwin"
 
 block_cipher = None
 
-# 随程序分发的资源，按平台挑选图标格式
+# 随程序分发的资源，按平台挑选图标格式。
+# 源目录是 assets/，打包后仍放在 assets/，这样源码运行和打包运行
+# 都使用同一套相对路径（assets/icon.*），无需分支判断。
 if IS_WIN:
-    datas = [("icon.ico", ".")]
+    datas = [("assets/icon.ico", "assets")]
 elif IS_MAC:
-    datas = [("icon.icns", ".")]
+    datas = [("assets/icon.icns", "assets")]
 else:
-    datas = [("icon.png", ".")]
+    datas = [("assets/icon.png", "assets")]
 
 # Linux/mac 上窗口图标读的是 png
 if not IS_WIN:
-    datas.append(("icon.png", "."))
+    datas.append(("assets/icon.png", "assets"))
 
 a = Analysis(
     ["main.py"],
@@ -76,7 +78,7 @@ exe_kwargs = dict(
 
 if IS_WIN:
     exe_kwargs.update(
-        icon="icon.ico",
+        icon="assets/icon.ico",
         # 需要「杀死进程」权限。设 True 会每次启动弹 UAC，
         # 保持 False 由用户自行「以管理员身份运行」更友好。
         uac_admin=False,
@@ -98,7 +100,7 @@ if IS_MAC:
         a.binaries,
         a.datas,
         name="PortTool.app",
-        icon="icon.icns",
+        icon="assets/icon.icns",
         bundle_identifier="com.renzhigen.porttool",
         info_plist={
             "CFBundleName": "PortTool",

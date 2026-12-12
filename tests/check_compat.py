@@ -9,7 +9,7 @@
 3. 真实创建一个 Tk 窗口（headless 环境下跳过），验证 GUI 能初始化
 
 用法:
-    python check_compat.py
+    python tests/check_compat.py
 
 退出码 0 表示通过，非 0 表示存在兼容性问题。
 """
@@ -19,7 +19,8 @@ import os
 import sys
 import traceback
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+# 本脚本位于 tests/，项目根目录是它的上一级
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 # README 中声明的最低支持版本，两者必须一致

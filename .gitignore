@@ -11,9 +11,8 @@ build/
 dist/
 *.spec.bak
 
-# 图标生成中间产物（.ico/.png/.icns 由 make_icon.py 生成，
-# 但主图标需要提交，见下方例外规则）
-icon_preview.png
+# 图标生成中间产物（icon_preview.png 由 scripts/make_icon.py 生成，不参与打包）
+assets/icon_preview.png
 
 # IDE
 .idea/

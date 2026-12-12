@@ -28,6 +28,7 @@ def resource_path(relative_path):
         ):
             base = os.path.join(base, "..", "Resources")
     else:
+        # 源码运行时，以本文件所在目录为根，图标位于其下的 assets/
         base = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base, relative_path)
 
@@ -36,12 +37,12 @@ def set_window_icon(root):
     """设置窗口图标，按平台选用不同格式的资源"""
     try:
         if sys.platform == "win32":
-            icon = resource_path("icon.ico")
+            icon = resource_path(os.path.join("assets", "icon.ico"))
             if os.path.exists(icon):
                 root.iconbitmap(icon)
         else:
             # Linux / macOS 使用 PNG，Tk 8.6+ 支持 iconphoto
-            icon = resource_path("icon.png")
+            icon = resource_path(os.path.join("assets", "icon.png"))
             if os.path.exists(icon):
                 root.iconphoto(True, tk.PhotoImage(file=icon))
     except Exception:

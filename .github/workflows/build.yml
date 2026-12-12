@@ -45,7 +45,7 @@ jobs:
       # Linux runner 无显示环境，用 xvfb 提供虚拟屏幕，
       # 这样能真正验证 Tk 窗口创建，而不是被静默跳过。
       - name: Compatibility check
-        run: xvfb-run --auto-servernum python check_compat.py
+        run: xvfb-run --auto-servernum python tests/check_compat.py
 
   build:
     name: Build (${{ matrix.os }})
@@ -88,10 +88,10 @@ jobs:
 
       # Pillow 只用于生成图标资源，不进入最终产物（spec 里已 exclude）
       - name: Generate icons
-        run: python make_icon.py
+        run: python scripts/make_icon.py
 
       - name: Build
-        run: python build.py
+        run: python scripts/build.py
 
       # 真正启动打包后的程序，确认不是"构建成功但一跑就崩"。
       # Linux 需要 xvfb 提供虚拟屏幕，否则 Tk 无法创建窗口。
@@ -99,11 +99,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y xvfb
-          xvfb-run --auto-servernum python smoke_test.py --timeout 8
+          xvfb-run --auto-servernum python tests/smoke_test.py --timeout 8
 
       - name: Smoke test (Windows / macOS)
         if: runner.os != 'Linux'
-        run: python smoke_test.py --timeout 8
+        run: python tests/smoke_test.py --timeout 8
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -143,13 +143,13 @@ jobs:
           pip install pyinstaller pillow
 
       - name: Generate icons
-        run: python make_icon.py
+        run: python scripts/make_icon.py
 
       - name: Build
-        run: python build.py
+        run: python scripts/build.py
 
       - name: Smoke test
-        run: python smoke_test.py --timeout 8
+        run: python tests/smoke_test.py --timeout 8
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

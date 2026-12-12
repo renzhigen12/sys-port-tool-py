@@ -76,8 +76,8 @@ PyInstaller **cannot cross-compile** — each platform must be built on its own 
 
 ```bash
 pip install pyinstaller pillow
-python make_icon.py      # regenerate .ico / .png / .icns
-python build.py          # outputs to dist/
+python scripts/make_icon.py      # regenerate .ico / .png / .icns
+python scripts/build.py          # outputs to dist/
 ```
 
 Output per platform:
@@ -101,12 +101,13 @@ git push origin v1.0.0
 
 A separate `compat` job verifies the source against **Python 3.9, 3.10 and 3.12** on every push — it imports every module and creates a real Tk window under `xvfb`, catching syntax and API regressions without producing an artifact. Releases are always built with 3.12.
 
-Each platform build is followed by a **smoke test** (`smoke_test.py`) that actually launches the packaged binary, holds it open for a few seconds, and confirms a real application window appeared. A binary that builds but crashes on launch — the most common packaging failure — fails the job instead of shipping.
+Each platform build is followed by a **smoke test** (`tests/smoke_test.py`) that actually launches the packaged binary, holds it open for a few seconds, and confirms a real application window appeared. A binary that builds but crashes on launch — the most common packaging failure — fails the job instead of shipping.
 
 To run the same check locally:
 
 ```bash
-python check_compat.py
+python tests/check_compat.py
+python tests/smoke_test.py   # requires a build in dist/
 ```
 
 ## Project structure
@@ -117,11 +118,20 @@ port-tool/
 ├── port_gui.py                # tkinter interface
 ├── port_manager.py            # Port/process logic (psutil)
 ├── i18n.py                    # UI translations (English / 中文)
-├── check_compat.py            # Python version compatibility check
-├── make_icon.py               # Generates .ico / .png / .icns
-├── build.py                   # Packaging script
+├── assets/                    # Icons and preview image
+│   ├── icon.ico               # Windows icon
+│   ├── icon.icns              # macOS icon
+│   ├── icon.png               # Linux window icon
+│   └── icon_preview.png       # Generated preview, not packaged
+├── scripts/
+│   ├── make_icon.py           # Generates icons into assets/
+│   └── build.py               # Packaging script
+├── tests/
+│   ├── check_compat.py        # Python version / import / GUI check
+│   └── smoke_test.py          # Launches the packaged binary
 ├── porttool.spec              # PyInstaller config (all platforms)
 ├── requirements.txt
+├── runPortTool.bat            # Windows source launcher
 └── .github/workflows/build.yml
 ```
 
