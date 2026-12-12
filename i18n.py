@@ -282,7 +282,67 @@ TRANSLATIONS = {
 _current = DEFAULT_LANGUAGE
 
 
+def _classify_locale(value):
+    """把 locale / 语言标识归类为 'zh' 或 'en'。
+
+    返回 None 表示该值没有明确语言信息（如 C、POSIX、空值），
+    需要继续尝试下一个来源。
+    """
+    if not value:
+        return None
+    # 统一分隔符并转小写，兼容 zh_CN / zh-CN / zh.CN / zh_CN.UTF-8 等写法
+    normalized = value.strip().replace("-", "_").replace(".", "_").lower()
+    if not normalized:
+        return None
+    # C / POSIX 只表示"未设置"，不代表英文，继续找其他来源
+    if normalized in ("c", "posix"):
+        return None
+    if normalized.startswith("zh"):
+        return "zh"
+    # 其余任何明确的语言标识都按英文处理，不输出第三种语言
+    return "en"
+
+
+def detect_system_language():
+    """根据操作系统语言决定默认语言。
+
+    中文系统（zh、zh-CN、zh_CN.UTF-8、zh-Hans、zh-Hant 等）用中文，
+    其余一律用英文。
+
+    优先级：用户显式设置的 locale 环境变量 > 系统 UI 语言 > Python locale。
+    """
+    # 1. 环境变量：用户在终端里显式指定过语言时应当尊重
+    for var in ("LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG"):
+        result = _classify_locale(os.environ.get(var))
+        if result:
+            return result
+
+    # 2. Windows 上 locale 相关环境变量常常缺失，用 Win32 API 取系统 UI 语言
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            lang_id = ctypes.windll.kernel32.GetUserDefaultUILanguage()
+            # 主语言 ID 位于低 10 位，0x04 即中文（含简繁）
+            return "zh" if (lang_id & 0x3FF) == 0x04 else "en"
+        except Exception:
+            pass
+
+    # 3. 其他平台兜底：Python 的 locale 模块
+    try:
+        import locale
+        loc = locale.getlocale()[0] or locale.getdefaultlocale()[0]
+        result = _classify_locale(loc)
+        if result:
+            return result
+    except Exception:
+        pass
+
+    # 完全识别不出时按英文处理
+    return "en"
+
+
 def _load_saved_language():
+    """优先使用用户上次的选择，没有记录则跟随系统语言"""
     try:
         with open(CONFIG_PATH, encoding="utf-8") as f:
             lang = json.load(f).get("language")
@@ -290,7 +350,7 @@ def _load_saved_language():
             return lang
     except (OSError, ValueError):
         pass
-    return DEFAULT_LANGUAGE
+    return detect_system_language()
 
 
 def _save_language(lang):

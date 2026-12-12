@@ -13,7 +13,7 @@ Runs on **Windows**, **Linux**, and **macOS**. Ships as a standalone executable 
 - ⚡ **Process management** — kill the process occupying a port, with confirmation
 - 📡 **Port scanner** — scan a port range to find which ports are free
 - 🎨 **Modern UI** — themed interface (Sun Valley ttk) with async operations that never block the window
-- 🌐 **Bilingual UI** — switch between English and 中文 from the dropdown in the top-right corner; the choice is remembered across launches
+- 🌐 **Bilingual UI** — English and 中文. The interface picks its language from your OS on first launch (Chinese systems get 中文, everything else gets English), and you can switch anytime from the dropdown in the top-right corner. Your choice is remembered.
 
 ## Download
 

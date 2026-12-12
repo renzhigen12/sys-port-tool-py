@@ -23,7 +23,7 @@ from datetime import datetime
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST_ROOT = os.path.join(ROOT, "dist")
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
@@ -71,7 +71,7 @@ def readme_text():
             "        右键 PortTool.exe →「以管理员身份运行」。\n"
             "  安全提示：本程序未做代码签名，首次运行可能出现 SmartScreen 提示，\n"
             "        点击「更多信息」→「仍要运行」即可。\n"
-            "  语言：界面右上角可切换中文 / English，选择会被记住。\n"
+            "  语言：首次启动按系统语言自动选择，界面右上角可随时切换，选择会被记住。\n"
             "  卸载：直接删除整个文件夹，不写入注册表、不留残留。\n"
         )
         en = (
@@ -83,11 +83,11 @@ def readme_text():
             "       Right-click PortTool.exe -> \"Run as administrator\".\n"
             "  Security prompt: This build is not code-signed. SmartScreen may warn on\n"
             "       first launch. Click \"More info\" -> \"Run anyway\".\n"
-            "  Language: Switch between 中文 / English at the top right of the window.\n"
-            "       Your choice is remembered.\n"
+            "  Language: Selected automatically from your OS language on first launch.\n"
+            "       Switch anytime at the top right; your choice is remembered.\n"
             "  Uninstall: Delete the whole folder. Nothing is written to the registry.\n"
         )
-        return header + zh + "\n" + en
+        return header + en + "\n" + zh
 
     if IS_MAC:
         zh = (
@@ -97,7 +97,7 @@ def readme_text():
             "        解决方法：右键 PortTool.app →「打开」→ 再点「打开」。\n"
             "        或在终端执行：xattr -dr com.apple.quarantine PortTool.app\n"
             "  提权：终止属于其他用户的进程需要 sudo 运行。\n"
-            "  语言：界面右上角可切换中文 / English，选择会被记住。\n"
+            "  语言：首次启动按系统语言自动选择，界面右上角可随时切换，选择会被记住。\n"
             "  卸载：将 PortTool.app 拖入废纸篓即可。\n"
         )
         en = (
@@ -108,11 +108,11 @@ def readme_text():
             "       \"Open\" -> \"Open\" again, or run:\n"
             "       xattr -dr com.apple.quarantine PortTool.app\n"
             "  Privileges: Killing processes owned by other users requires sudo.\n"
-            "  Language: Switch between 中文 / English at the top right of the window.\n"
-            "       Your choice is remembered.\n"
+            "  Language: Selected automatically from your OS language on first launch.\n"
+            "       Switch anytime at the top right; your choice is remembered.\n"
             "  Uninstall: Drag PortTool.app to the Trash.\n"
         )
-        return header + zh + "\n" + en
+        return header + en + "\n" + zh
 
     zh = (
         "【中文】\n"
@@ -122,7 +122,7 @@ def readme_text():
         "  依赖：tkinter 依赖系统 libtk/libX11，若启动报错请安装：\n"
         "        Debian/Ubuntu: sudo apt install python3-tk\n"
         "        Fedora/RHEL  : sudo dnf install python3-tkinter\n"
-        "  语言：界面右上角可切换中文 / English，选择会被记住。\n"
+        "  语言：首次启动按系统语言自动选择，界面右上角可随时切换，选择会被记住。\n"
         "  卸载：直接删除整个文件夹即可。\n"
     )
     en = (
@@ -134,11 +134,11 @@ def readme_text():
         "       start, install the tk bindings:\n"
         "       Debian/Ubuntu: sudo apt install python3-tk\n"
         "       Fedora/RHEL  : sudo dnf install python3-tkinter\n"
-        "  Language: Switch between 中文 / English at the top right of the window.\n"
-        "       Your choice is remembered.\n"
+        "  Language: Selected automatically from your OS language on first launch.\n"
+        "       Switch anytime at the top right; your choice is remembered.\n"
         "  Uninstall: Delete the whole folder.\n"
     )
-    return header + zh + "\n" + en
+    return header + en + "\n" + zh
 
 
 def make_archive():
@@ -193,7 +193,8 @@ def main():
 
     # 4. 写入分发说明
     doc_dir = target if not IS_MAC else os.path.join(target, "Contents", "Resources")
-    with open(os.path.join(doc_dir, "使用说明.txt"), "w", encoding="utf-8") as f:
+    # 内容英文在前，文件名同样用英文，避免非中文用户看到乱码文件名
+    with open(os.path.join(doc_dir, "README.txt"), "w", encoding="utf-8") as f:
         f.write(readme_text())
 
     # 5. 打包压缩件
