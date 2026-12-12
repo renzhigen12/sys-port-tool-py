@@ -23,7 +23,7 @@ from datetime import datetime
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST_ROOT = os.path.join(ROOT, "dist")
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"

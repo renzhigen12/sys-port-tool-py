@@ -103,8 +103,8 @@ if IS_MAC:
         info_plist={
             "CFBundleName": "PortTool",
             "CFBundleDisplayName": "系统端口管理工具",
-            "CFBundleShortVersionString": "1.0.2",
-            "CFBundleVersion": "1.0.2",
+            "CFBundleShortVersionString": "1.0.3",
+            "CFBundleVersion": "1.0.3",
             "NSHighResolutionCapable": True,
             # 未做签名/公证时，避免被 Gatekeeper 直接判定为损坏
             "LSMinimumSystemVersion": "10.15",

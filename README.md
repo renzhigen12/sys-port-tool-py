@@ -100,6 +100,8 @@ git push origin v1.0.0
 
 A separate `compat` job verifies the source against **Python 3.9, 3.10 and 3.12** on every push — it imports every module and creates a real Tk window under `xvfb`, catching syntax and API regressions without producing an artifact. Releases are always built with 3.12.
 
+Each platform build is followed by a **smoke test** (`smoke_test.py`) that actually launches the packaged binary, holds it open for a few seconds, and confirms a real application window appeared. A binary that builds but crashes on launch — the most common packaging failure — fails the job instead of shipping.
+
 To run the same check locally:
 
 ```bash
