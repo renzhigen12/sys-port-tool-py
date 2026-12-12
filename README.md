@@ -14,6 +14,7 @@ Runs on **Windows**, **Linux**, and **macOS**. Ships as a standalone executable 
 - 📡 **Port scanner** — scan a port range to find which ports are free
 - 🎨 **Modern UI** — themed interface (Sun Valley ttk) with async operations that never block the window
 - 🌐 **Bilingual UI** — English and 中文. The interface picks its language from your OS on first launch (Chinese systems get 中文, everything else gets English), and you can switch anytime from the dropdown in the top-right corner. Your choice is remembered.
+- 🪶 **Lightweight** — no background service and no Electron runtime. Measured on Windows 64-bit: about **40 MB of RAM** while running and **27 MB on disk** after extraction. The Linux/macOS packages are larger (57–58 MB extracted) because they bundle Tcl/Tk.
 
 ## Download
 
